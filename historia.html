@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historia - Sztab KWP Gdańsk</title>
+<link rel="icon" href="https://media.discordapp.net/attachments/1396419876989435904/1438247141113073695/kwp_gdansk.png?ex=694ee007&is=694d8e87&hm=0d729baa98e714ea9b4baa1cb44fb2e04d8f6666b1eec74fc0c2f70140ef986e&=&format=webp&quality=lossless&width=253&height=253">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+<h1>Sztab Szkoleniowy KWP Gdańsk</h1>
+<nav>
+  <a href="index.html">Strona główna</a>
+  <a href="skierowanie.html">Skierowanie</a>
+  <a href="adaptacja.html">Adaptacja</a>
+  <a href="historia.html" class="active">Historia</a>
+  <a href="kontakt.html">Kontakt</a>
+</nav>
+</header>
+
+<main>
+<section>
+<h2>Historia działań</h2>
+<table id="historyTable">
+  <thead>
+    <tr>
+      <th>Typ</th>
+      <th>Dane</th>
+      <th>Data</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+</section>
+</main>
+
+<script>
+function loadHistory() {
+  const history = JSON.parse(localStorage.getItem("sztab_history")) || [];
+  const tbody = document.querySelector("#historyTable tbody");
+  tbody.innerHTML = "";
+  history.forEach(entry => {
+    const tr = document.createElement("tr");
+    const dataString = JSON.stringify(entry.data, null, 2);
+    tr.innerHTML = `<td>${entry.type}</td><td><pre>${dataString}</pre></td><td>${entry.date}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+loadHistory();
+</script>
+
+</body>
+</html>

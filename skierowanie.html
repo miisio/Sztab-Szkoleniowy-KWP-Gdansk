@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skierowanie - Sztab KWP Gdańsk</title>
+  <link rel="icon" href="https://media.discordapp.net/attachments/1396419876989435904/1438247141113073695/kwp_gdansk.png?ex=694ee007&is=694d8e87&hm=0d729baa98e714ea9b4baa1cb44fb2e04d8f6666b1eec74fc0c2f70140ef986e&=&format=webp&quality=lossless&width=253&height=253">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Sztab Szkoleniowy KWP Gdańsk</h1>
+  <nav>
+    <a href="index.html">Strona główna</a>
+    <a href="skierowanie.html" class="active">Skierowanie</a>
+    <a href="adaptacja.html">Adaptacja</a>
+    <a href="historia.html">Historia</a>
+    <a href="kontakt.html">Kontakt</a>
+  </nav>
+</header>
+
+<main>
+  <section>
+    <h2>Skierowanie na badanie psychologiczne</h2>
+    <form id="skierowanieForm">
+      <input type="text" name="numerSprawy" placeholder="Numer sprawy (np. 001)" required>
+      <input type="date" name="data" placeholder="Data" required>
+      <input type="text" name="imie" placeholder="Imię" required>
+      <input type="text" name="nazwisko" placeholder="Nazwisko" required>
+      <input type="text" name="termin" placeholder="Termin badania (np. 1 tydzień)" required>
+
+      <select name="osobaWystawiajaca" required>
+        <option value="" disabled selected>Wybierz osobę wystawiającą</option>
+        <option value="Komendant Wojewódzki Michał Nowacki">Komendant Wojewódzki Michał Nowacki</option>
+        <option value="Zastępca Komendanta Wojewódzkiego Leonard Bielik">Zastępca Komendanta Wojewódzkiego Leonard Bielik</option>
+        <option value="Podinspektor Aleksander Trok">Podinspektor Aleksander Trok</option>
+      </select>
+
+      <textarea name="uwagi" placeholder="Uwagi"></textarea>
+      <button type="submit">Wyślij</button>
+    </form>
+  </section>
+</main>
+
+<script>
+const webhookPolicja = "https://discord.com/api/webhooks/1453896735339581532/u3Vc9Xf6T9HJ4ANb7Nc-doLIaEshMMxXeG6uYSerL6b4iF-vKgaKaEpRwL5oPJpnaZ2Y";
+const webhookUCK = "https://discord.com/api/webhooks/1453897360890663002/9td7qGQ1RaZEnjJhh7XvDwBiQzjbyk6Q0bkbSnh6Sn6_eZ2RpEDh2DjFrwZDBUQxkfmf";
+
+async function sendEmbedToDiscord(url, title, description, fields=[], footer="") {
+  const body = { embeds: [{ title, description, color: 3447003, fields, footer: footer ? { text: footer } : undefined }] };
+  try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch (err) { console.error(err); }
+}
+
+function saveHistory(type, data) {
+  let history = JSON.parse(localStorage.getItem("sztab_history")) || [];
+  history.push({ type, data, date: new Date().toLocaleString() });
+  localStorage.setItem("sztab_history", JSON.stringify(history));
+}
+
+document.getElementById('skierowanieForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+
+  const title = "SKIEROWANIE NA BADANIA PSYCHOLOGICZNE";
+  const description = "(dla kandydata do służby w Policji)";
+  const fields = [
+    { name: "Numer sprawy", value: `KWP/${data.numerSprawy}/2025`, inline: false },
+    { name: "Data", value: data.data, inline: true },
+    { name: "Imię i nazwisko", value: data.imie + " " + data.nazwisko, inline: true },
+    { name: "Badanie należy przeprowadzić w terminie do", value: data.termin, inline: false },
+    { name: "Miejsce wykonania badań", value: "Uniwersyteckie Centrum Kliniczne w Gdańsku\nul. Dębinki 7, 80-211 Gdańsk", inline: false },
+    { name: "Podpis osoby kierującej", value: data.osobaWystawiajaca, inline: false },
+    { name: "Uwagi", value: data.uwagi || "-", inline: false }
+  ];
+
+  await sendEmbedToDiscord(webhookPolicja, title, description, fields);
+  await sendEmbedToDiscord(webhookUCK, title, description, fields);
+  saveHistory("Skierowanie", data);
+  alert("Skierowanie wysłane!");
+  form.reset();
+});
+</script>
+
+</body>
+</html>

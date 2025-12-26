@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adaptacja - Sztab KWP Gdańsk</title>
+<link rel="icon" href="https://media.discordapp.net/attachments/1396419876989435904/1438247141113073695/kwp_gdansk.png?ex=694ee007&is=694d8e87&hm=0d729baa98e714ea9b4baa1cb44fb2e04d8f6666b1eec74fc0c2f70140ef986e&=&format=webp&quality=lossless&width=253&height=253">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+<h1>Sztab Szkoleniowy KWP Gdańsk</h1>
+<nav>
+  <a href="index.html">Strona główna</a>
+  <a href="skierowanie.html">Skierowanie</a>
+  <a href="adaptacja.html" class="active">Adaptacja</a>
+  <a href="historia.html">Historia</a>
+  <a href="kontakt.html">Kontakt</a>
+</nav>
+</header>
+
+<main>
+<section>
+<h2>Przyjęcie po adaptacji</h2>
+<form id="adaptacjaForm">
+  <input type="text" name="imie" placeholder="Imię" required>
+  <input type="text" name="nazwisko" placeholder="Nazwisko" required>
+  <input type="date" name="dataAdaptacji" required>
+  <input type="text" name="jednostka" placeholder="Jednostka" required>
+  <textarea name="uwagi" placeholder="Uwagi"></textarea>
+  <button type="submit">Wyślij</button>
+</form>
+</section>
+</main>
+
+<script>
+const webhookAdaptacja = "https://discord.com/api/webhooks/1453899121382653962/2-pKVCsfszoPdDoaIEIJRw9Zy8QtdDijF_kPDh4ZvYd5mUQLnd4gxbyaXPEFBXuEnJJD";
+
+async function sendEmbedToDiscord(url, title, description, fields=[], footer="") {
+  const body = { embeds: [{ title, description, color: 3447003, fields, footer: footer ? { text: footer } : undefined }] };
+  try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch (err) { console.error(err); }
+}
+
+function saveHistory(type, data) {
+  let history = JSON.parse(localStorage.getItem("sztab_history")) || [];
+  history.push({ type, data, date: new Date().toLocaleString() });
+  localStorage.setItem("sztab_history", JSON.stringify(history));
+}
+
+document.getElementById('adaptacjaForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+
+  const title = "ADAPTACJA NOWEGO FUNKCJONARIUSZA";
+  const description = "Przyjęcie po adaptacji do jednostki";
+  const fields = [
+    { name: "Imię i nazwisko", value: data.imie + " " + data.nazwisko, inline: true },
+    { name: "Data adaptacji", value: data.dataAdaptacji, inline: true },
+    { name: "Jednostka", value: data.jednostka, inline: true },
+    { name: "Uwagi", value: data.uwagi || "-", inline: false }
+  ];
+
+  await sendEmbedToDiscord(webhookAdaptacja, title, description, fields);
+  saveHistory("Adaptacja", data);
+  alert("Przyjęcie po adaptacji wysłane!");
+  form.reset();
+});
+</script>
+
+</body>
+</html>
