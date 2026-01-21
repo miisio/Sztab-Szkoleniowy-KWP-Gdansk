@@ -27,7 +27,15 @@
   <input type="text" name="imie" placeholder="Imię" required>
   <input type="text" name="nazwisko" placeholder="Nazwisko" required>
   <input type="date" name="dataAdaptacji" required>
-  <input type="text" name="jednostka" placeholder="Jednostka" required>
+
+  <select name="wynikAdaptacji" required>
+    <option value="" disabled selected>Wynik adaptacji</option>
+    <option value="Pozytywny">Pozytywny</option>
+    <option value="Negatywny">Negatywny</option>
+  </select>
+
+  <input type="text" name="discordPing" placeholder="Discord do spingowania (ID lub <@ID>)">
+
   <textarea name="uwagi" placeholder="Uwagi"></textarea>
   <button type="submit">Wyślij</button>
 </form>
@@ -37,10 +45,42 @@
 <script>
 const webhookAdaptacja = "https://discord.com/api/webhooks/1453899121382653962/2-pKVCsfszoPdDoaIEIJRw9Zy8QtdDijF_kPDh4ZvYd5mUQLnd4gxbyaXPEFBXuEnJJD";
 
-async function sendEmbedToDiscord(url, title, description, fields=[], footer="") {
-  const body = { embeds: [{ title, description, color: 3447003, fields, footer: footer ? { text: footer } : undefined }] };
-  try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
-  catch (err) { console.error(err); }
+function normalizeDiscordPing(input) {
+  if (!input) return "";
+  const raw = input.trim();
+  if (!raw) return "";
+
+  // mention <@123> lub <@!123>
+  const m1 = raw.match(/^<@!?(\d+)>$/);
+  if (m1) return `<@${m1[1]}>`;
+
+  // jeśli ktoś wklei samo ID
+  const id = raw.match(/^\d+$/);
+  if (id) return `<@${raw}>`;
+
+  // jeśli ktoś wkleił nick (nie do pinga)
+  return "";
+}
+
+async function sendEmbedToDiscord(url, title, fields = [], content = "") {
+  const body = {
+    content: content || undefined,
+    embeds: [{
+      title,
+      color: 3447003,
+      fields
+    }]
+  };
+
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 function saveHistory(type, data) {
@@ -54,18 +94,22 @@ document.getElementById('adaptacjaForm').addEventListener('submit', async (e) =>
   const form = e.target;
   const data = Object.fromEntries(new FormData(form));
 
-  const title = "ADAPTACJA NOWEGO FUNKCJONARIUSZA";
-  const description = "Przyjęcie po adaptacji do jednostki";
+  const title = "WYNIK ADAPTACJI";
+
   const fields = [
     { name: "Imię i nazwisko", value: data.imie + " " + data.nazwisko, inline: true },
     { name: "Data adaptacji", value: data.dataAdaptacji, inline: true },
-    { name: "Jednostka", value: data.jednostka, inline: true },
+    { name: "Wynik adaptacji", value: data.wynikAdaptacji, inline: true },
     { name: "Uwagi", value: data.uwagi || "-", inline: false }
   ];
 
-  await sendEmbedToDiscord(webhookAdaptacja, title, description, fields);
+  // ping tylko w content (nie ma go w embedzie)
+  const ping = normalizeDiscordPing(data.discordPing);
+  const content = ping ? `${ping}` : "";
+
+  await sendEmbedToDiscord(webhookAdaptacja, title, fields, content);
   saveHistory("Adaptacja", data);
-  alert("Przyjęcie po adaptacji wysłane!");
+  alert("Wynik adaptacji wysłany!");
   form.reset();
 });
 </script>
